@@ -385,15 +385,17 @@ export const fetchQuestionsFromFirestore = async (
       classQuestions.push(question);
     });
 
-    console.log(`[fetchQuestionsFromFirestore] ${sourceLabel} class questions for classId ${selectedClassId}:`, {
-      added: questionsToAdd.length,
-      matchedSubtopicFilter: eligibleQuestions.length,
-      availableBeforeSubtopicFilter: fallbackQuestions.length,
-      subtopicFiltered: subtopicFilteredCount,
-      answeredOrDuplicate: answeredOrDuplicateCount,
-      missingQuestionId: missingQuestionIdCount,
-      totalCandidates: candidateQuestions.length,
-    });
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`[fetchQuestionsFromFirestore] ${sourceLabel} class questions for classId ${selectedClassId}:`, {
+        added: questionsToAdd.length,
+        matchedSubtopicFilter: eligibleQuestions.length,
+        availableBeforeSubtopicFilter: fallbackQuestions.length,
+        subtopicFiltered: subtopicFilteredCount,
+        answeredOrDuplicate: answeredOrDuplicateCount,
+        missingQuestionId: missingQuestionIdCount,
+        totalCandidates: candidateQuestions.length,
+      });
+    }
 
     return {
       addedCount: questionsToAdd.length,
@@ -404,99 +406,110 @@ export const fetchQuestionsFromFirestore = async (
   try {
     // 1. Fetch class questions if classId provided (highest priority with retry)
     if (classIds.length > 0) {
-      for (const selectedClassId of classIds) {
+      // Fire every class's cache-check / Firestore read in parallel so N
+      // enrolled classes still share the outer 4s quiz-start budget instead of
+      // each one waiting its turn (and the whole call hitting the timeout).
+      // Dedup + cache writes still happen serially on the collected results so
+      // seenQuestionIds stays consistent across classes.
+      const perClassFetches = classIds.map(async (selectedClassId) => {
         try {
-        // Check cache first
           const cachedQuestions = getCachedClassQuestions(selectedClassId, topic, grade, currentAppId);
 
           if (cachedQuestions && cachedQuestions.length > 0) {
-            console.log(`[fetchQuestionsFromFirestore] Using cached class questions for classId: ${selectedClassId}, topic: ${topic}, grade: ${grade}`);
-
-            const {
-              addedCount: classQuestionsCount,
-              hydratedCandidates,
-            } = await addClassQuestions(cachedQuestions, selectedClassId, 'Used cached');
-            if (classQuestionsCount > 0) {
-              setCachedClassQuestions(selectedClassId, topic, grade, currentAppId, hydratedCandidates);
+            if (process.env.NODE_ENV !== 'production') {
+              console.log(`[fetchQuestionsFromFirestore] Using cached class questions for classId: ${selectedClassId}, topic: ${topic}, grade: ${grade}`);
             }
-          } else {
-            // Cache miss - fetch from Firestore
-            console.log(`[fetchQuestionsFromFirestore] Cache miss - fetching class questions for classId: ${selectedClassId}, topic: ${topic}, grade: ${grade}`);
-
-            const fetchClassQuestions = async () => {
-              const classQuestionsRef = collection(db, 'artifacts', currentAppId, 'classes', selectedClassId, 'questions');
-              const classQuery = query(
-                classQuestionsRef,
-                where('topic', '==', topic),
-                where('grade', '==', grade)
-              );
-              return await getDocs(classQuery);
+            return {
+              selectedClassId,
+              sourceLabel: 'Used cached',
+              candidates: cachedQuestions,
+              shouldCache: false,
             };
+          }
 
-            // Use retry logic for class questions (highest priority)
-            const classSnapshot = await retryWithBackoff(fetchClassQuestions, {
-              maxRetries: 3,
-              initialDelay: 1000
+          if (process.env.NODE_ENV !== 'production') {
+            console.log(`[fetchQuestionsFromFirestore] Cache miss - fetching class questions for classId: ${selectedClassId}, topic: ${topic}, grade: ${grade}`);
+          }
+
+          const fetchClassQuestions = async () => {
+            const classQuestionsRef = collection(db, 'artifacts', currentAppId, 'classes', selectedClassId, 'questions');
+            const classQuery = query(
+              classQuestionsRef,
+              where('topic', '==', topic),
+              where('grade', '==', grade)
+            );
+            return await getDocs(classQuery);
+          };
+
+          // Outer quiz-start withTimeout is 4s, so 3 retries at 1s/2s/4s
+          // (7s of backoff) were mostly unreachable anyway; 2 keeps the first
+          // retry inside budget without losing transient-hiccup recovery.
+          const classSnapshot = await retryWithBackoff(fetchClassQuestions, {
+            maxRetries: 2,
+            initialDelay: 1000
+          });
+
+          const allFetchedQuestions = [];
+          classSnapshot.forEach(doc => {
+            allFetchedQuestions.push({
+              ...doc.data(),
+              questionId: doc.id,
+              source: 'questionBank',
+              collection: 'classQuestions'
             });
+          });
 
-            // Store all fetched questions in cache (before filtering)
-            const allFetchedQuestions = [];
-            classSnapshot.forEach(doc => {
-              allFetchedQuestions.push({
-                ...doc.data(),
-                questionId: doc.id,
-                source: 'questionBank',
-                collection: 'classQuestions'
-              });
-            });
-
-            if (allFetchedQuestions.length === 0) {
+          if (allFetchedQuestions.length === 0) {
+            if (process.env.NODE_ENV !== 'production') {
               console.warn(
                 `[fetchQuestionsFromFirestore] Exact class question query returned 0 for classId ${selectedClassId}, topic "${topic}", grade "${grade}". Trying normalized fallback.`
               );
+            }
 
-              const fallbackSnapshot = await retryWithBackoff(async () => {
-                const classQuestionsRef = collection(db, 'artifacts', currentAppId, 'classes', selectedClassId, 'questions');
-                return await getDocs(classQuestionsRef);
-              }, {
-                maxRetries: 2,
-                initialDelay: 500
-              });
+            const fallbackSnapshot = await retryWithBackoff(async () => {
+              const classQuestionsRef = collection(db, 'artifacts', currentAppId, 'classes', selectedClassId, 'questions');
+              return await getDocs(classQuestionsRef);
+            }, {
+              maxRetries: 2,
+              initialDelay: 500
+            });
 
-              fallbackSnapshot.forEach(doc => {
-                const questionData = doc.data();
-                if (matchesTopicAndGrade(questionData, topic, grade)) {
-                  allFetchedQuestions.push({
-                    ...questionData,
-                    questionId: doc.id,
-                    source: 'questionBank',
-                    collection: 'classQuestions'
-                  });
-                }
-              });
+            fallbackSnapshot.forEach(doc => {
+              const questionData = doc.data();
+              if (matchesTopicAndGrade(questionData, topic, grade)) {
+                allFetchedQuestions.push({
+                  ...questionData,
+                  questionId: doc.id,
+                  source: 'questionBank',
+                  collection: 'classQuestions'
+                });
+              }
+            });
 
+            if (process.env.NODE_ENV !== 'production') {
               console.log(
                 `[fetchQuestionsFromFirestore] Normalized fallback found ${allFetchedQuestions.length} class questions for classId ${selectedClassId} (${fallbackSnapshot.size} total class questions scanned)`
               );
             }
-
-            const {
-              addedCount: classQuestionsCount,
-              hydratedCandidates,
-            } = await addClassQuestions(
-              allFetchedQuestions,
-              selectedClassId,
-              'Fetched'
-            );
-
-            // Cache after metadata hydration/filtering has had a chance to run.
-            if (allFetchedQuestions.length > 0) {
-              setCachedClassQuestions(selectedClassId, topic, grade, currentAppId, hydratedCandidates);
-            }
-
-            console.log(`[fetchQuestionsFromFirestore] Successfully fetched ${classQuestionsCount} class questions for classId ${selectedClassId} (${allFetchedQuestions.length} topic/grade matched, ${allFetchedQuestions.length - classQuestionsCount} filtered out)`);
           }
+
+          return {
+            selectedClassId,
+            sourceLabel: 'Fetched',
+            candidates: allFetchedQuestions,
+            shouldCache: true,
+          };
         } catch (err) {
+          return { selectedClassId, error: err };
+        }
+      });
+
+      const perClassResults = await Promise.all(perClassFetches);
+
+      for (const result of perClassResults) {
+        const { selectedClassId } = result;
+        if (result.error) {
+          const err = result.error;
           const errorMessage = err?.message || err?.toString() || 'Unknown error';
           console.error('[fetchQuestionsFromFirestore] Error fetching class questions:', {
             error: err,
@@ -507,7 +520,6 @@ export const fetchQuestionsFromFirestore = async (
             grade
           });
 
-          // Check if this is a missing index error
           if (isLikelyOfflineError(err)) {
             errors[`classQuestions:${selectedClassId}`] = {
               type: 'offline',
@@ -527,6 +539,28 @@ export const fetchQuestionsFromFirestore = async (
               details: errorMessage
             };
           }
+          continue;
+        }
+
+        const { candidates, sourceLabel, shouldCache } = result;
+        const {
+          addedCount: classQuestionsCount,
+          hydratedCandidates,
+        } = await addClassQuestions(candidates, selectedClassId, sourceLabel);
+
+        // Refresh the cache with the hydrated form after a Firestore read
+        // (shouldCache + any candidates returned) OR when a cache-hit path
+        // actually used a question (classQuestionsCount > 0) so the hydrated
+        // version replaces the un-hydrated cached copy.
+        const writeCache = shouldCache
+          ? candidates.length > 0
+          : classQuestionsCount > 0;
+        if (writeCache) {
+          setCachedClassQuestions(selectedClassId, topic, grade, currentAppId, hydratedCandidates);
+        }
+
+        if (process.env.NODE_ENV !== 'production') {
+          console.log(`[fetchQuestionsFromFirestore] ${sourceLabel === 'Used cached' ? 'Loaded' : 'Successfully fetched'} ${classQuestionsCount} class questions for classId ${selectedClassId}`);
         }
       }
 
@@ -534,7 +568,7 @@ export const fetchQuestionsFromFirestore = async (
     }
 
     const hasEnoughClassQuestions = minimumQuestionCount > 0 && questions.length >= minimumQuestionCount;
-    if (hasEnoughClassQuestions) {
+    if (hasEnoughClassQuestions && process.env.NODE_ENV !== 'production') {
       console.log(
         `[fetchQuestionsFromFirestore] Class questions satisfied the requested pool size (${questions.length}/${minimumQuestionCount}); skipping additional question banks.`
       );
@@ -553,7 +587,9 @@ export const fetchQuestionsFromFirestore = async (
 
       const userQuestionsRequest = userId
         ? (() => {
-            console.log(`[fetchQuestionsFromFirestore] Fetching user questionBank for userId: ${userId}, topic: ${topic}, grade: ${grade}`);
+            if (process.env.NODE_ENV !== 'production') {
+              console.log(`[fetchQuestionsFromFirestore] Fetching user questionBank for userId: ${userId}, topic: ${topic}, grade: ${grade}`);
+            }
             const userQuestionBankRef = collection(db, 'artifacts', currentAppId, 'users', userId, 'questionBank');
             const userQuestionBankQuery = query(
               userQuestionBankRef,
@@ -567,7 +603,9 @@ export const fetchQuestionsFromFirestore = async (
           })()
         : Promise.resolve(null);
 
-      console.log(`[fetchQuestionsFromFirestore] Fetching shared questionBank for topic: ${topic}, grade: ${grade}`);
+      if (process.env.NODE_ENV !== 'production') {
+        console.log(`[fetchQuestionsFromFirestore] Fetching shared questionBank for topic: ${topic}, grade: ${grade}`);
+      }
       const sharedRef = collection(db, 'artifacts', currentAppId, 'sharedQuestionBank');
       const sharedQuery = query(
         sharedRef,
@@ -611,7 +649,9 @@ export const fetchQuestionsFromFirestore = async (
           'questionBank',
           'questionBank'
         );
-        console.log(`[fetchQuestionsFromFirestore] Successfully fetched ${userQuestionsCount} user questions (${userResult.snapshot.size} total)`);
+        if (process.env.NODE_ENV !== 'production') {
+          console.log(`[fetchQuestionsFromFirestore] Successfully fetched ${userQuestionsCount} user questions (${userResult.snapshot.size} total)`);
+        }
       } else if (userResult?.error) {
         const err = userResult.error;
         const errorMessage = err?.message || err?.toString() || 'Unknown error';
@@ -636,7 +676,9 @@ export const fetchQuestionsFromFirestore = async (
           'sharedQuestionBank',
           'sharedQuestionBank'
         );
-        console.log(`[fetchQuestionsFromFirestore] Successfully fetched ${sharedQuestionsCount} shared questions (${sharedResult.snapshot.size} total)`);
+        if (process.env.NODE_ENV !== 'production') {
+          console.log(`[fetchQuestionsFromFirestore] Successfully fetched ${sharedQuestionsCount} shared questions (${sharedResult.snapshot.size} total)`);
+        }
       } else if (sharedResult.error) {
         const err = sharedResult.error;
         const errorMessage = err?.message || err?.toString() || 'Unknown error';
@@ -664,15 +706,19 @@ export const fetchQuestionsFromFirestore = async (
     };
   }
 
-  // Log summary
-  console.log(`[fetchQuestionsFromFirestore] Fetch summary:`, {
-    totalQuestions: questions.length,
-    classIds,
-    userId,
-    topic,
-    grade,
-    errors: Object.keys(errors).length > 0 ? errors : 'none'
-  });
+  // Log summary — dev only; in production this runs on every quiz load and
+  // dumps user ids / class ids into every student's console. Errors surface
+  // via the throws below regardless.
+  if (process.env.NODE_ENV !== 'production') {
+    console.log(`[fetchQuestionsFromFirestore] Fetch summary:`, {
+      totalQuestions: questions.length,
+      classIds,
+      userId,
+      topic,
+      grade,
+      errors: Object.keys(errors).length > 0 ? errors : 'none'
+    });
+  }
 
   // If we have errors and no questions, throw an error with details
   if (questions.length === 0 && Object.keys(errors).length > 0) {

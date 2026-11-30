@@ -572,4 +572,25 @@ describe('G4 geometry generateMissingSideQuestion', () => {
     // hit it many times — this is the branch the regression lived in.
     expect(seenRectangleArea).toBeGreaterThan(0);
   });
+
+  // Regression: the rectangle-perimeter branch listed `perimeter / 4` and
+  // `perimeter / 2 - givenSide + 1` as distractors. Both become non-integers
+  // when `length + width` is odd (e.g., 5+4 → perimeter=18 → 18/4=4.5), so
+  // the student saw "4.5 units" sitting next to integer answers — a free tell.
+  it('every option is a whole-number quantity (no fractional units leak through)', () => {
+    let seenRectanglePerimeter = 0;
+    for (let i = 0; i < 2000; i += 1) {
+      const q = generateMissingSideQuestion(Math.random());
+      for (const option of q.options) {
+        const match = option.match(/^(-?\d+(?:\.\d+)?)\s/);
+        expect(match).not.toBeNull();
+        const value = Number(match[1]);
+        expect(Number.isInteger(value)).toBe(true);
+      }
+      if (/^A rectangle has a perimeter of /.test(q.question)) seenRectanglePerimeter += 1;
+    }
+    // The rectangle-perimeter branch is where the bug lived; a 2k-sample
+    // should hit it many times.
+    expect(seenRectanglePerimeter).toBeGreaterThan(0);
+  });
 });

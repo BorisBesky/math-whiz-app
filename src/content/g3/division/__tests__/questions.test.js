@@ -1,4 +1,28 @@
-import { generateFactFamilyQuestion, generateRemainderQuestion } from '../questions.js';
+import { generateFactFamilyQuestion, generateRemainderQuestion, generateQuestion } from '../questions.js';
+
+describe('G3 division basic: produces varied questions at the lowest difficulty', () => {
+  // Regression: at difficulty=0 the old formula collapsed both ranges to
+  // [2, 2], so the beginner saw literally "4 ÷ 2 = ?" every time. Once the
+  // mastery guard retired that single question the generator had nothing
+  // left to emit for the basic-division subtopic.
+  it('emits at least 10 distinct dividends at difficulty=0', () => {
+    const seen = new Set();
+    for (let i = 0; i < 400; i += 1) {
+      const q = generateQuestion(0, ['basic division']);
+      if (q?.question) seen.add(q.question);
+    }
+    expect(seen.size).toBeGreaterThanOrEqual(10);
+  });
+
+  it('emits at least 10 distinct dividends at difficulty=0.1', () => {
+    const seen = new Set();
+    for (let i = 0; i < 400; i += 1) {
+      const q = generateQuestion(0.1, ['basic division']);
+      if (q?.question) seen.add(q.question);
+    }
+    expect(seen.size).toBeGreaterThanOrEqual(10);
+  });
+});
 
 describe('G3 division: remainder question wording', () => {
   it('reads as a grammatical English sentence (no missing verb)', () => {

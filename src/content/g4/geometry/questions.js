@@ -1268,6 +1268,10 @@ export function generateMissingSideQuestion(difficulty = 0.5) {
       const perimeter = 2 * (length + width);
       question = `A rectangle has a perimeter of ${perimeter} units. If its ${givenSideName} is ${givenSide} units, what is its ${otherSideName}?`;
       hint = 'Perimeter = 2 × (length + width). Halve the perimeter to get length + width, then subtract the known side.';
+      // `perimeter / 4` is a non-integer when `length + width` is odd
+      // (e.g. 5+4=9 → perimeter=18 → 18/4=4.5), and a 4.5-unit distractor
+      // next to integer answers is an obvious tell for the student. Filtering
+      // non-integers out below keeps every option a whole number of units.
       rawDistractors = [
         perimeter - givenSide,
         Math.max(1, perimeter / 2 - givenSide + 1),
@@ -1276,13 +1280,15 @@ export function generateMissingSideQuestion(difficulty = 0.5) {
         otherSide + 1,
         perimeter / 2,
         perimeter / 4,
+        givenSide + 1,
+        Math.max(1, givenSide - 1),
       ];
     }
   }
 
   const correctAnswer = `${correctAnswerVal} ${unit}`;
   const distractorOptions = rawDistractors
-    .filter((d) => Number.isFinite(d) && d > 0 && d !== correctAnswerVal)
+    .filter((d) => Number.isFinite(d) && Number.isInteger(d) && d > 0 && d !== correctAnswerVal)
     .map((d) => `${d} ${unit}`);
 
   return {
