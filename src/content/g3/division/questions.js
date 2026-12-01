@@ -13,8 +13,12 @@ function getRandomInt(min, max) {
  * @param {number} difficulty - Difficulty level from 0 to 1
  */
 function generateBasicDivisionQuestion(difficulty = 0.5) {
-  const d_quotient = getRandomInt(2, 2 + Math.floor(7 * difficulty));
-  const d_divisor = getRandomInt(2, 2 + Math.floor(7 * difficulty));
+  // Keep a minimum range at the easiest level so beginners don't see "4 ÷ 2"
+  // over and over: at difficulty=0 the old formula collapsed both ranges to
+  // [2, 2] (one possible question); the floor now guarantees at least
+  // [2, 5] × [2, 5] = 16 distinct dividends for the weakest students.
+  const d_quotient = getRandomInt(2, Math.max(5, 2 + Math.floor(7 * difficulty)));
+  const d_divisor = getRandomInt(2, Math.max(5, 2 + Math.floor(7 * difficulty)));
   const d_dividend = d_quotient * d_divisor;
   const correctAnswer = d_quotient.toString();
   const potentialDistractors = [

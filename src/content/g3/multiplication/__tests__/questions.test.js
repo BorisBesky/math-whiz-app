@@ -114,6 +114,31 @@ describe('G3 multiplication: default export only contains functions that actuall
   });
 });
 
+describe('G3 multiplication basic: produces varied questions at the lowest difficulty', () => {
+  // Regression: at difficulty=0 the old formula collapsed both factor ranges
+  // to [2, 2], so the beginner saw literally "2 × 2 = ?" every time until the
+  // adaptive engine raised the difficulty — and once the question was
+  // retired by the mastery guard, the generator had nothing left to emit.
+  // Guarantee a minimum spread so beginners see real variety.
+  it('emits at least 10 distinct products at difficulty=0', () => {
+    const seen = new Set();
+    for (let i = 0; i < 400; i += 1) {
+      const q = generateQuestion(0, ['basic multiplication']);
+      if (q?.question) seen.add(q.question);
+    }
+    expect(seen.size).toBeGreaterThanOrEqual(10);
+  });
+
+  it('emits at least 10 distinct products at difficulty=0.1', () => {
+    const seen = new Set();
+    for (let i = 0; i < 400; i += 1) {
+      const q = generateQuestion(0.1, ['basic multiplication']);
+      if (q?.question) seen.add(q.question);
+    }
+    expect(seen.size).toBeGreaterThanOrEqual(10);
+  });
+});
+
 describe('G3 multiplication: fact family commutative variant is not self-answering', () => {
   // The previous commutative stem was "If A × B = P, what is B × A?" with the
   // product P printed right there — a student could copy the number without

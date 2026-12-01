@@ -716,7 +716,13 @@ const MainAppContent = () => {
   }, [storeItems, storeTheme]);
 
   // Auto-render KaTeX inside the active quiz/results container when content changes
-  // KaTeX CSS + JS are loaded dynamically to avoid bloating the initial bundle
+  // KaTeX CSS + JS are loaded dynamically to avoid bloating the initial bundle.
+  //
+  // Deps intentionally exclude `userAnswer` and `fillInAnswers`: the rendered
+  // math lives in the question prompt, hints and feedback — none of which
+  // change as the student types. Re-running on every keystroke forced a full
+  // DOM walk of the quiz container plus delimiter regex scan, which is
+  // visibly janky on low-end tablets during fill-in questions.
   useEffect(() => {
     const shouldRenderMath = (
       quizState === APP_STATES.IN_PROGRESS ||
@@ -745,7 +751,7 @@ const MainAppContent = () => {
         }
       });
     }
-  }, [quizState, currentQuestionIndex, currentQuiz, isAnswered, feedback, userAnswer, drawingFeedback, fillInAnswers]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [quizState, currentQuestionIndex, currentQuiz, isAnswered, feedback, drawingFeedback]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep quizState in sync with the current route (used by tutorial + KaTeX effect)
   useEffect(() => {

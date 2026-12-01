@@ -12,8 +12,12 @@ function getRandomInt(min, max) {
  * @param {number} difficulty - Difficulty level from 0 to 1
  */
 function generateBasicMultiplicationQuestion(difficulty = 0.5) {
-  const m1 = getRandomInt(2, 2 + Math.floor(10 * difficulty));
-  const m2 = getRandomInt(2, 2 + Math.floor(7 * difficulty));
+  // Keep a minimum factor range at the easiest level so beginners don't see
+  // "2 × 2" over and over: at difficulty=0 the old formula collapsed both
+  // ranges to [2, 2] (one possible question); the floor now guarantees at
+  // least [2, 5] × [2, 5] = 16 distinct products for the weakest students.
+  const m1 = getRandomInt(2, Math.max(5, 2 + Math.floor(10 * difficulty)));
+  const m2 = getRandomInt(2, Math.max(5, 2 + Math.floor(7 * difficulty)));
   const mAnswer = m1 * m2;
   const correctAnswer = mAnswer.toString();
   // Pick an offset that will not collide with m1*(m2+1) = mAnswer + m1,

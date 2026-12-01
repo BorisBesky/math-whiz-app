@@ -270,4 +270,71 @@ describe('questionService quiz-loading performance', () => {
     expect(questions).toHaveLength(0);
     expect(questions.errors).toEqual({});
   });
+
+  test('starts per-class question reads in parallel for multi-class students', async () => {
+    // Regression: a serial `for (const classId of classIds)` loop meant that a
+    // student enrolled in N classes waited for each class's retry budget in
+    // turn; combined with the 4s outer quiz-start timeout, two slow classes
+    // regularly produced zero bank questions. Fire the per-class Firestore
+    // reads together so one slow class never blocks the others.
+    let resolveClassA;
+    let resolveClassB;
+    const classA = new Promise((resolve) => { resolveClassA = resolve; });
+    const classB = new Promise((resolve) => { resolveClassB = resolve; });
+    mockGetDocs
+      .mockReturnValueOnce(classA)
+      .mockReturnValueOnce(classB);
+
+    const resultPromise = fetchQuestionsFromFirestore(
+      'Multiplication',
+      'G3',
+      'student-1',
+      ['class-a', 'class-b'],
+      [],
+      'test-app',
+      null,
+      1
+    );
+
+    // Both class reads must be in flight before either resolves.
+    expect(mockGetDocs).toHaveBeenCalledTimes(2);
+    resolveClassA(makeSnapshot([
+      makeDocument('class-a-q1', { topic: 'Multiplication', grade: 'G3', question: 'A?', questionId: 'class-a-q1' }),
+    ]));
+    resolveClassB(makeSnapshot([
+      makeDocument('class-b-q1', { topic: 'Multiplication', grade: 'G3', question: 'B?', questionId: 'class-b-q1' }),
+    ]));
+    const questions = await resultPromise;
+    expect(questions).toHaveLength(2);
+    expect(questions.map((q) => q.questionId).sort()).toEqual(['class-a-q1', 'class-b-q1']);
+    // Per-class caches are still written separately (one per class).
+    expect(mockSetCachedClassQuestions).toHaveBeenCalledTimes(2);
+  });
+
+  test('per-class errors stay keyed by class id when fetching in parallel', async () => {
+    // One class failing (index error, offline, etc.) must not block questions
+    // from the other class — the student still practices with whatever was
+    // reachable, and the failure is surfaced on `questions.errors`.
+    mockGetDocs
+      .mockRejectedValueOnce(Object.assign(new Error('index needed'), { code: 'failed-precondition' }))
+      .mockResolvedValueOnce(makeSnapshot([
+        makeDocument('class-b-q1', { topic: 'Multiplication', grade: 'G3', question: 'B?', questionId: 'class-b-q1' }),
+      ]));
+
+    const questions = await fetchQuestionsFromFirestore(
+      'Multiplication',
+      'G3',
+      'student-1',
+      ['class-a', 'class-b'],
+      [],
+      'test-app',
+      null,
+      1
+    );
+
+    expect(questions).toHaveLength(1);
+    expect(questions[0].questionId).toBe('class-b-q1');
+    expect(questions.errors['classQuestions:class-a']).toBeDefined();
+    expect(questions.errors['classQuestions:class-b']).toBeUndefined();
+  }, 15000);
 });
