@@ -342,7 +342,11 @@ export function generateDataInterpretationQuestion(difficulty = 0.5) {
   
   const questionTypes = [
     {
-      question: `According to the chart, which fruit was sold the most?`,
+      // Previously said "According to the chart" even though the question
+      // renders as a plain text category/value list (no chart image). The
+      // mismatch confused students who went looking for a chart that wasn't
+      // there; the wording now matches what's actually shown.
+      question: `According to the data, which fruit was sold the most?`,
       answer: highest.category,
       options: data.map(item => item.category)
     },

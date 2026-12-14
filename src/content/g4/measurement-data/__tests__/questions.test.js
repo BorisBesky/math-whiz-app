@@ -239,6 +239,22 @@ describe('generateDataInterpretationQuestion chart data', () => {
     }
     expect(seen).toBeGreaterThan(0);
   });
+
+  it('never claims "according to the chart" because the stem has no chart image', () => {
+    // Regression: the "sold the most" variant said "According to the chart"
+    // even though the stem only renders a plain text category/value list.
+    // Students who looked for a chart that wasn't there were confused.
+    // The wording should refer to the data, not an absent chart.
+    let seen = 0;
+    for (let i = 0; i < 3000 && seen < 200; i += 1) {
+      const q = generateDataInterpretationQuestion(0.5);
+      if (!q.question.includes('sold the most')) continue;
+      seen += 1;
+      expect(q.question).not.toMatch(/according to the chart/i);
+      expect(q.question).toMatch(/according to the data/i);
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
 });
 
 describe('generateLinePlotQuestion multiple-choice options', () => {

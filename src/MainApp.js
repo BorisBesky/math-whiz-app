@@ -169,7 +169,9 @@ const ResumeModal = ({ userData, startNewQuiz, resumePausedQuiz, navigateApp }) 
             onClick={async () => {
               if (isStarting) return;
               setIsStarting(true);
-              console.log('[Resume] Resume paused button clicked', { topic: t, hasPausedQuestions });
+              if (process.env.NODE_ENV !== 'production') {
+                console.log('[Resume] Resume paused button clicked', { topic: t, hasPausedQuestions });
+              }
               try {
                 if (hasPausedQuestions) {
                   resumePausedQuiz(t);
@@ -193,7 +195,9 @@ const ResumeModal = ({ userData, startNewQuiz, resumePausedQuiz, navigateApp }) 
             onClick={async () => {
               if (isStarting) return;
               setIsStarting(true);
-              console.log('[Resume] Start new button clicked', { topic: t });
+              if (process.env.NODE_ENV !== 'production') {
+                console.log('[Resume] Start new button clicked', { topic: t });
+              }
               try {
                 await startNewQuiz(t);
                 navigateApp(`/quiz/${encodeTopicForPath(t)}`, {
@@ -677,12 +681,16 @@ const MainAppContent = () => {
             theme: item.theme?.toLowerCase()
           }));
           setStoreItems(normalizedImages);
-          console.log(`[MainApp] Using cached store images (${normalizedImages.length} items) in test mode`);
+          if (process.env.NODE_ENV !== 'production') {
+            console.log(`[MainApp] Using cached store images (${normalizedImages.length} items) in test mode`);
+          }
           return;
         }
         // If no cache, set empty array to avoid blocking tests
         setStoreItems([]);
-        console.log('[MainApp] Skipping store images load in test mode');
+        if (process.env.NODE_ENV !== 'production') {
+          console.log('[MainApp] Skipping store images load in test mode');
+        }
         return;
       }
       
@@ -695,7 +703,9 @@ const MainAppContent = () => {
           theme: item.theme?.toLowerCase()
         }));
         setStoreItems(normalizedImages);
-        console.log(`[MainApp] Loaded ${normalizedImages.length} store images`);
+        if (process.env.NODE_ENV !== 'production') {
+          console.log(`[MainApp] Loaded ${normalizedImages.length} store images`);
+        }
       } catch (error) {
         console.error('[MainApp] Error loading store images:', error);
         // Set empty array as fallback to prevent crashes
@@ -1301,15 +1311,23 @@ const MainAppContent = () => {
   };
 
   const startNewQuiz = async (topic) => {
-    console.log('[startNewQuiz] Starting new quiz for topic:', topic);
+    // Step-by-step logs are useful during a slow-quiz debug session but they
+    // ship to every student's console in production on every quiz start.
+    // Gate them so the production console stays quiet.
+    const debugLog = (...args) => {
+      if (process.env.NODE_ENV !== 'production') {
+        console.log(...args);
+      }
+    };
+    debugLog('[startNewQuiz] Starting new quiz for topic:', topic);
     quizFinishedRef.current = false;
     setCurrentTopic(topic);
-    
+
     // Clear any paused quiz for this topic. Firestore write promises resolve
     // only on server acknowledgement, so awaiting them here stalled quiz start
     // on slow or flaky connections; the write is queued locally either way.
     if (user && userData?.pausedQuizzes?.[topic]) {
-      console.log('[startNewQuiz] Clearing paused quiz');
+      debugLog('[startNewQuiz] Clearing paused quiz');
       const userDocRef = getUserDocRef(user.uid);
       if (userDocRef) {
         updateDoc(userDocRef, {
@@ -1317,8 +1335,8 @@ const MainAppContent = () => {
         }).catch((e) => console.warn('Could not clear paused quiz:', e));
       }
     }
-    
-    console.log('[startNewQuiz] Fetching history');
+
+    debugLog('[startNewQuiz] Fetching history');
     // Quiz adaptation only uses history for the selected topic. Avoid loading a
     // student's entire attempts collection before showing the first question.
     const answered = await getQuestionHistory(
@@ -1416,7 +1434,7 @@ const MainAppContent = () => {
       userData?.dailyGoals ||
       {};
 
-    console.log('[startNewQuiz] Generating questions');
+    debugLog('[startNewQuiz] Generating questions');
     const tagMastery = userData?.questionMastery || {};
     const newQuestions = await generateQuizQuestions(
       topic,
@@ -1433,7 +1451,7 @@ const MainAppContent = () => {
       tagMastery,
       tagMasteryThreshold
     );
-    console.log('[startNewQuiz] Questions generated:', newQuestions?.length);
+    debugLog('[startNewQuiz] Questions generated:', newQuestions?.length);
     setCurrentQuiz(newQuestions);
     questionStartTime.current = Date.now();
     setCurrentQuestionIndex(0);
@@ -1444,7 +1462,7 @@ const MainAppContent = () => {
     setStoryData(null);
     setShowStoryHint(false);
     setShowStoryAnswer(false);
-    console.log('[startNewQuiz] Quiz setup complete');
+    debugLog('[startNewQuiz] Quiz setup complete');
   };
 
   const pauseQuiz = useCallback(async () => {
@@ -2443,16 +2461,24 @@ const MainAppContent = () => {
         throw new Error("User not authenticated");
       }
 
-      console.log("🔐 Getting auth token for user:", user.uid);
+      // Gate API-call diagnostics behind dev: these previously leaked
+      // user.uid and full request/response bodies to every student's
+      // production console on every "Create a story" click.
+      const storyDebug = (...args) => {
+        if (process.env.NODE_ENV !== 'production') {
+          console.log(...args);
+        }
+      };
+      storyDebug("🔐 Getting auth token for user:", user.uid);
       const token = await user.getIdToken();
-      console.log("✅ Got auth token, making API call...");
+      storyDebug("✅ Got auth token, making API call...");
 
       const requestBody = {
         prompt: prompt,
         topic: currentTopic,
         grade: selectedGrade, // Add grade parameter
       };
-      console.log("📤 Request body:", requestBody);
+      storyDebug("📤 Request body:", requestBody);
 
       const response = await fetch("/.netlify/functions/gemini-proxy", {
         method: "POST",
@@ -2463,7 +2489,7 @@ const MainAppContent = () => {
         body: JSON.stringify(requestBody),
       });
 
-      console.log("📥 Response status:", response.status);
+      storyDebug("📥 Response status:", response.status);
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
@@ -2474,7 +2500,7 @@ const MainAppContent = () => {
       }
 
       const result = await response.json();
-      console.log("✅ API Success! Content length:", result.content?.length);
+      storyDebug("✅ API Success! Content length:", result.content?.length);
       setGeneratedContent(result.content);
 
       // Parse story content if requested (avoid relying on modalTitle state timing)
@@ -2492,7 +2518,9 @@ const MainAppContent = () => {
   // Function to parse story content and extract components
   const parseStoryContent = (content) => {
     try {
-      console.log("🔍 Parsing story content:", content);
+      if (process.env.NODE_ENV !== 'production') {
+        console.log("🔍 Parsing story content:", content);
+      }
 
       // Use regex to handle variations in newlines from the API
       const questionRegex = /Question:(.*?)(?=Hint:|Answer:|$)/s;
@@ -2514,12 +2542,14 @@ const MainAppContent = () => {
           ? content.substring(0, storyEndIndex).trim()
           : "Story could not be parsed.";
 
-      console.log("✅ Final parsing results:", {
-        story,
-        question,
-        hint,
-        answer,
-      });
+      if (process.env.NODE_ENV !== 'production') {
+        console.log("✅ Final parsing results:", {
+          story,
+          question,
+          hint,
+          answer,
+        });
+      }
 
       setStoryData({
         story: story,

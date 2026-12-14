@@ -558,13 +558,17 @@ export function generateMixedNumbersQuestion(difficulty = 0.5) {
       ? `${resultWhole}`
       : `${resultWhole} ${resultNum}/${denominator}`;
 
-    // The "forgot to carry" distractor (whole1+whole2, num1+num2 / d) is
-    // identical to the correct answer when no carry was needed, so only emit
-    // it when carrying actually happened. Substitute a different misconception
-    // distractor otherwise.
-    const forgotToCarryDistractor = carried
-      ? `${whole1 + whole2} ${num1 + num2}/${denominator}`
-      : `${resultWhole} ${Math.max(1, resultNum - 1)}/${denominator}`;
+    // The old "forgot to carry" distractor was `(whole1+whole2) (num1+num2)/d`.
+    // That expression is mathematically EQUAL to the correct answer for every
+    // input — it's just the unsimplified form of the same value. A student
+    // who correctly recognizes the equivalence (e.g. 2 5/5 = 3, or 2 6/5 =
+    // 3 1/5) could legitimately pick that option and be marked wrong on a
+    // mathematically equal choice. Replaced with a "forgot to add the second
+    // fraction" misconception: the student added whole1+whole2, used num1 as
+    // the final numerator, and never touched num2. That value is
+    // (whole1+whole2) + num1/d, which is never equal to the correct answer
+    // (would require num2 === 0, but num2 ≥ 1 by construction).
+    const forgotSecondFractionDistractor = `${whole1 + whole2} ${num1}/${denominator}`;
     // The "off-by-one on the fractional part" distractor must stay a proper
     // mixed number: when resultNum + 1 === denominator the naive form reads
     // "W D/D" (an improper-mixed artifact that equals W+1). Pivot to the
@@ -582,7 +586,7 @@ export function generateMixedNumbersQuestion(difficulty = 0.5) {
     const potentialDistractors = [
       `${resultWhole + 1} ${resultNum === 0 ? 1 : resultNum}/${denominator}`,
       bumpedFractionDistractor,
-      forgotToCarryDistractor,
+      forgotSecondFractionDistractor,
     ];
     
     return {
