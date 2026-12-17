@@ -100,11 +100,18 @@ export function isFillInTheBlanksQuestion(question) {
     return true;
   }
 
-  // Fallback: also detect if the question text contains blanks (_____),
-  // provided it's not explicitly marked as another type that shouldn't be overridden.
-  // Note: MainApp checking order usually handles explicit types first.
+  // Fallback: detect blanks (`__` / `_____`) only when `questionType` is NOT
+  // another explicit type — the regex used to override an MC question whose
+  // prompt happened to contain an underscore placeholder (e.g. "4 × __ = 20"
+  // for a fact-family MC, "3/4 ___ 5/6" for a fraction comparison MC). Those
+  // questions were silently routed to the fill-in UI, dropping the MC options
+  // the student was supposed to pick from. Keep the fallback for legacy data
+  // that genuinely has no questionType set.
+  if (question?.questionType) {
+    return false;
+  }
   return (
-    question?.question && 
+    question?.question &&
     /_{2,}/.test(question.question)
   );
 }

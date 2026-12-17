@@ -1,5 +1,5 @@
 
-const { isNumericQuestion, isFractionAnswer, normalizeNumericAnswer, normalizeMathExpression, validateFillInAnswers } = require('../answer-helpers');
+const { isNumericQuestion, isFillInTheBlanksQuestion, isFractionAnswer, normalizeNumericAnswer, normalizeMathExpression, validateFillInAnswers } = require('../answer-helpers');
 
 describe('isNumericQuestion', () => {
   test('returns true for numeric question with options', () => {
@@ -209,5 +209,73 @@ describe('validateFillInAnswers', () => {
     const result = validateFillInAnswers(userAnswers, correctAnswers);
     expect(result.allCorrect).toBe(true);
     expect(result.results).toEqual([true]);
+  });
+});
+
+describe('isFillInTheBlanksQuestion', () => {
+  test('returns true when questionType is explicitly fill-in-the-blanks', () => {
+    const q = {
+      question: 'What comes next? 2, 4, 6, __',
+      questionType: 'fill-in-the-blanks',
+      correctAnswer: '8',
+    };
+    expect(isFillInTheBlanksQuestion(q)).toBe(true);
+  });
+
+  test('returns true for legacy data with blanks and no explicit questionType', () => {
+    // Legacy question-bank docs sometimes shipped without a questionType field;
+    // the underscore fallback keeps those rendering as fill-in-blanks.
+    const q = {
+      question: 'What comes next? 2, 4, 6, __',
+      correctAnswer: '8',
+    };
+    expect(isFillInTheBlanksQuestion(q)).toBe(true);
+  });
+
+  test('does NOT override explicit multiple-choice with underscore placeholders', () => {
+    // Regression guard for the fact-family bug: `4 × __ = 20` is MULTIPLE_CHOICE
+    // (options: 4,5,6,7) and used to be routed through the fill-in UI because of
+    // the `__` in the prompt, losing the MC options entirely.
+    const mc = {
+      question: '4 × __ = 20. What number goes in the blank?',
+      questionType: 'multiple-choice',
+      correctAnswer: '5',
+      options: ['4', '5', '6', '7'],
+    };
+    expect(isFillInTheBlanksQuestion(mc)).toBe(false);
+  });
+
+  test('does NOT override comparison MC with ___ placeholder', () => {
+    // g3/g4 fractions and g5 base-ten emit comparison MCs like "3/4 ___ 5/6"
+    // with options ['<', '>', '='].
+    const comparisons = [
+      { question: 'Which symbol makes this true? 3/8 ___ 5/8', questionType: 'multiple-choice', correctAnswer: '<', options: ['<', '>', '='] },
+      { question: 'Compare these fractions: 3/4 ___ 5/6', questionType: 'multiple-choice', correctAnswer: '<', options: ['<', '>', '='] },
+      { question: 'Which symbol makes this true? 0.45 __ 0.405', questionType: 'multiple-choice', correctAnswer: '>', options: ['>', '<', '='] },
+    ];
+    comparisons.forEach(q => {
+      expect(isFillInTheBlanksQuestion(q)).toBe(false);
+    });
+  });
+
+  test('does NOT override explicit numeric or drawing types with underscores', () => {
+    const numeric = {
+      question: 'Use __ to represent the missing value. 4 + x = 10. What is x?',
+      questionType: 'numeric',
+      correctAnswer: '6',
+    };
+    const drawing = {
+      question: 'Draw a line segment of length __ cm.',
+      questionType: 'drawing',
+    };
+    expect(isFillInTheBlanksQuestion(numeric)).toBe(false);
+    expect(isFillInTheBlanksQuestion(drawing)).toBe(false);
+  });
+
+  test('handles null/undefined/empty gracefully (does not throw, returns falsy)', () => {
+    expect(isFillInTheBlanksQuestion(null)).toBeFalsy();
+    expect(isFillInTheBlanksQuestion(undefined)).toBeFalsy();
+    expect(isFillInTheBlanksQuestion({})).toBeFalsy();
+    expect(isFillInTheBlanksQuestion({ question: '' })).toBeFalsy();
   });
 });
