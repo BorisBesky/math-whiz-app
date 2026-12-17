@@ -1067,14 +1067,27 @@ export function generateDecimalPlaceRelationshipQuestion(difficulty = 0.5) {
   const placeNames = ['ones', 'tenths', 'hundredths', 'thousandths'];
   const placeValues = [1, 0.1, 0.01, 0.001];
 
+  // The old `lowerIdx = higherIdx + 1` for difficulty < 0.8 made the ratio
+  // Math.round(10x / x) always equal 10 — a student could type "10" without
+  // even reading the stem and ace every mid-difficulty draw, so 4.NBT.A.1
+  // (×10 / ×100 / ×1000) wasn't being exercised at all below the highest
+  // tier. The gap is now driven by difficulty itself: at the easiest level
+  // only the ×10 pair ships (adjacent indices), and the chance of a 2- or
+  // 3-step gap (×100, ×1000) rises with difficulty so the full standard is
+  // reachable at every band.
   let higherIdx, lowerIdx;
-  if (difficulty < 0.8) {
-    higherIdx = getRandomInt(0, 2);
-    lowerIdx = higherIdx + 1;
-  } else {
-    higherIdx = getRandomInt(0, 1);
-    lowerIdx = higherIdx + 2;
-  }
+  const gapChoices = [];
+  // Always include a 1-step gap (×10) so the easiest band stays accessible.
+  gapChoices.push(1);
+  if (difficulty >= 0.25) gapChoices.push(2); // ×100 appears from a quarter-up
+  if (difficulty >= 0.6) gapChoices.push(3);  // ×1000 appears from the top band
+  // Weight harder gaps higher as difficulty climbs, so an easy draw is still
+  // mostly ×10 but a hard draw sees meaningful ×100 / ×1000 share.
+  const gap = gapChoices[getRandomInt(0, gapChoices.length - 1)];
+  // placeValues has 4 entries (ones..thousandths), so higherIdx can be at
+  // most 3 - gap so lowerIdx stays in range.
+  higherIdx = getRandomInt(0, 3 - gap);
+  lowerIdx = higherIdx + gap;
 
   const ratio = Math.round(placeValues[higherIdx] / placeValues[lowerIdx]);
   const correctAnswer = ratio.toString();

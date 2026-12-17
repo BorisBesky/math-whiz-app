@@ -208,6 +208,37 @@ describe('G4 base-ten: decimal place-relationship always ships 4 unique options'
   });
 });
 
+describe('G4 base-ten: decimal place-relationship exercises more than just ratio=10', () => {
+  // Regression: the old branching forced `lowerIdx = higherIdx + 1` for
+  // difficulty < 0.8, so the ratio was ALWAYS 10 at low/mid difficulty — a
+  // student could type "10" and ace every question without reading the stem.
+  // The full standard (4.NBT.A.1: ×10, ×100, ×1000) must be reachable at
+  // the higher difficulty bands.
+  it('across higher-difficulty draws, the correct ratio is not uniformly 10', () => {
+    const ratios = new Set();
+    for (let i = 0; i < 600; i += 1) {
+      // Sample from the top difficulty tier where ×1000 should appear.
+      const q = generateDecimalPlaceRelationshipQuestion(0.9);
+      ratios.add(q.correctAnswer);
+    }
+    // At difficulty 0.9, all three ratios should be reachable.
+    expect(ratios.has('10')).toBe(true);
+    expect(ratios.has('100')).toBe(true);
+    expect(ratios.has('1000')).toBe(true);
+  });
+
+  it('across mid-difficulty draws, the correct ratio is not always 10', () => {
+    const ratios = new Set();
+    for (let i = 0; i < 400; i += 1) {
+      const q = generateDecimalPlaceRelationshipQuestion(0.5);
+      ratios.add(q.correctAnswer);
+    }
+    // At difficulty 0.5, ×10 and ×100 should both be reachable.
+    expect(ratios.has('10')).toBe(true);
+    expect(ratios.has('100')).toBe(true);
+  });
+});
+
 describe('G4 base-ten: multi-digit arithmetic never emits non-positive options', () => {
   // Regression: `generateMultiDigitArithmeticQuestion` built distractors as
   // `answer + 100`, `answer - 100`, ... without a positivity filter, so a

@@ -94,28 +94,22 @@ describe('G4 fractions: mixed-number "toMixed" distractors are never malformed',
   });
 
   it('add-mixed questions never emit an improper-mixed distractor and always render 4 distinct options', () => {
-    // The "forgot to carry" distractor legitimately ships an improper mixed
-    // form like "4 7/5" (that's the whole point — a student who forgot to
-    // carry writes exactly that). The "off-by-one on the fractional part"
-    // distractor, by contrast, must stay proper: "W D/D" is just W+1 in
-    // weird clothes and leaks the right answer.
+    // The old "forgot to carry" distractor (W1+W2, num1+num2 / d) shipped an
+    // improper mixed form like "4 7/5". That form is mathematically EQUAL to
+    // the correct answer — it's just the unsimplified value. A student who
+    // correctly recognizes the equivalence and picks it is penalized for the
+    // same value in different clothes. The replacement distractor ("forgot
+    // to add the second fraction": W1+W2, num1/d) is always a proper mixed
+    // number AND is never mathematically equal to the correct answer.
     //
-    // Validate behavior per draw: whatever the hint and question text say,
-    // ensure the pool is distinct, contains the correct answer, and that
-    // at MOST one option is an improper mixed form (the forgot-to-carry one),
-    // and that it only appears when the correct answer required carrying.
+    // Validate per draw: every option is proper, 4 distinct options exist,
+    // and the correct answer is in the pool.
     for (let i = 0; i < 1500; i += 1) {
       const q = generateMixedNumbersQuestion(Math.random());
       const addMatch = q.question.match(
         /What is (\d+) (\d+)\/(\d+) \+ (\d+) (\d+)\/(\d+)\?/
       );
       if (!addMatch) continue;
-      // Only the numerators and denominator drive the carry/proper check;
-      // the two whole numbers aren't used in the assertions below.
-      const n1 = Number(addMatch[2]);
-      const d = Number(addMatch[3]);
-      const n2 = Number(addMatch[5]);
-      const carried = n1 + n2 >= d;
 
       expect(q.options).toContain(q.correctAnswer);
       expect(new Set(q.options).size).toBe(q.options.length);
@@ -127,13 +121,44 @@ describe('G4 fractions: mixed-number "toMixed" distractors are never malformed',
         return Number(parts[2]) >= Number(parts[3]);
       }).length;
 
-      // At most one improper-mixed option is allowed and only when the
-      // correct answer required carrying — that one is the "forgot to carry"
-      // distractor. No carry means every option must be a proper mixed
-      // number (or a whole-number form that doesn't match the "W R/D" regex
-      // used to count). Collapse the branch into a single unconditional
-      // expect so jest/no-conditional-expect stays satisfied.
-      expect(improperMixedCount).toBeLessThanOrEqual(carried ? 1 : 0);
+      // No improper mixed options are allowed, carried or not.
+      expect(improperMixedCount).toBe(0);
+    }
+  });
+
+  it('no add-mixed distractor is mathematically equal to the correct answer', () => {
+    // Regression for the ship-blocking bug where the "forgot to carry"
+    // distractor (W1+W2, num1+num2 / d) evaluated to the same numeric value
+    // as the correct answer — e.g. 1 2/5 + 1 3/5 → correct "3", distractor
+    // "2 5/5" (also 3). A student who correctly recognizes the equivalence
+    // and picks the unsimplified form was marked wrong on an equal value.
+    const evalMixed = (s) => {
+      if (typeof s !== 'string') return NaN;
+      const wholeOnly = s.match(/^(\d+)$/);
+      if (wholeOnly) return Number(wholeOnly[1]);
+      const mixed = s.match(/^(\d+) (\d+)\/(\d+)$/);
+      if (mixed) {
+        return Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3]);
+      }
+      const frac = s.match(/^(\d+)\/(\d+)$/);
+      if (frac) return Number(frac[1]) / Number(frac[2]);
+      return NaN;
+    };
+
+    for (let i = 0; i < 1500; i += 1) {
+      const q = generateMixedNumbersQuestion(Math.random());
+      if (!/^What is \d+ \d+\/\d+ \+ \d+ \d+\/\d+\?$/.test(q.question)) continue;
+      const correctValue = evalMixed(q.correctAnswer);
+      expect(Number.isFinite(correctValue)).toBe(true);
+      q.options.forEach((opt) => {
+        if (opt === q.correctAnswer) return;
+        const optValue = evalMixed(opt);
+        if (!Number.isFinite(optValue)) return;
+        // Guard against floating-point near-equality by rounding.
+        expect(Math.round(optValue * 1e6) / 1e6).not.toBe(
+          Math.round(correctValue * 1e6) / 1e6
+        );
+      });
     }
   });
 });
