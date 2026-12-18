@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { PenTool, Flame, Brain, Star, Coins, Palette } from 'lucide-react';
+import { PenTool, Flame, Brain, Star, Coins, Palette, KeyRound } from 'lucide-react';
 import { PageWrapper, FeatureCard, CallToAction, RelatedPages, Callout } from '../SharedComponents';
 
 const FunMathAppElementary = () => (
@@ -60,6 +60,12 @@ const FunMathAppElementary = () => (
           icon={<Flame size={24} className="text-green-600" />}
           title="Streaks and Challenges"
           description="Correct answer streaks create a natural challenge. Students push themselves to maintain their streak, which drives both accuracy and focus during practice sessions."
+          color="green"
+        />
+        <FeatureCard
+          icon={<KeyRound size={24} className="text-green-600" />}
+          title="Decode a Secret Message"
+          description="As a bonus challenge, students solve math clues to match numbers with letters and reveal an inspiring message one step at a time."
           color="green"
         />
       </div>
@@ -166,7 +172,7 @@ const FunMathAppElementary = () => (
     </section>
 
     <CallToAction />
-    <RelatedPages slugs={['math-app-with-rewards', 'adaptive-math-app', 'free-math-practice-app', 'best-math-app-3rd-grade']} />
+    <RelatedPages slugs={['secret-message-math-puzzles', 'math-app-with-rewards', 'adaptive-math-app', 'free-math-practice-app', 'best-math-app-3rd-grade']} />
   </PageWrapper>
 );
 
