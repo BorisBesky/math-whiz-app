@@ -161,6 +161,26 @@ describe('generateNumberPatternQuestion question text', () => {
       expect(result.question).not.toMatch(/next number.*next number/);
     }
   });
+
+  it('always ships 4 unique options, even when the step overlaps the small-offset range', () => {
+    // Regression: the old pool computed the off-by-small distractor as
+    // `(nextValue + getRandomInt(1, 5))` and collided with the `nextValue + step`
+    // distractor whenever `step` fell in [2, 5], collapsing the MC to 3 options.
+    // The replacement picks an offset ≠ step and pads with `nextValue - offset`
+    // so a full 4-option MC is guaranteed.
+    const tooFew = [];
+    for (let i = 0; i < 1500; i += 1) {
+      const q = questions.generateNumberPatternQuestion();
+      if (!Array.isArray(q.options) || q.options.length !== 4) {
+        tooFew.push({ question: q.question, optionCount: q.options?.length });
+        continue;
+      }
+      // Options stay distinct and the correct answer is always among them.
+      expect(new Set(q.options).size).toBe(q.options.length);
+      expect(q.options).toContain(q.correctAnswer);
+    }
+    expect(tooFew).toEqual([]);
+  });
 });
 
 describe('generateFactorsQuestion always produces 4 options', () => {

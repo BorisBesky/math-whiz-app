@@ -6,6 +6,7 @@ import {
   generateDecimalExpandedFormQuestion,
   generateDecimalPlaceRelationshipQuestion,
   generateMultiStepWordProblemQuestion,
+  generateMultiDigitDivisionQuestion,
 } from '../questions.js';
 
 describe('G4 base-ten: rounding never shows negative multiple-choice options', () => {
@@ -236,6 +237,36 @@ describe('G4 base-ten: decimal place-relationship exercises more than just ratio
     // At difficulty 0.5, ×10 and ×100 should both be reachable.
     expect(ratios.has('10')).toBe(true);
     expect(ratios.has('100')).toBe(true);
+  });
+});
+
+describe('G4 base-ten: multi-digit division always ships 4 unique options', () => {
+  // Regression: the old distractor pool was
+  //   [quotient + divisor, quotient - divisor, quotient + 10, quotient - 10, divisor]
+  // When `divisor === 10` the first four entries collapsed to only two unique
+  // values (quotient ± 10), and the fifth (`divisor`) is a weak "confused
+  // what's being asked" option. The result was a 3-option MC. The widened
+  // pool adds +/-2·divisor and a swap-digits distractor so a full 4-option
+  // MC renders at every difficulty.
+  it('every drawn question has 4 unique options including the correct answer', () => {
+    const difficulties = [0.0, 0.3, 0.5, 0.7, 1.0];
+    let seen = 0;
+    for (const d of difficulties) {
+      for (let i = 0; i < 400; i += 1) {
+        const q = generateMultiDigitDivisionQuestion(d);
+        seen += 1;
+        expect(Array.isArray(q.options)).toBe(true);
+        expect(q.options.length).toBe(4);
+        expect(new Set(q.options).size).toBe(4);
+        expect(q.options).toContain(q.correctAnswer);
+        for (const opt of q.options) {
+          const value = Number(opt);
+          expect(Number.isFinite(value)).toBe(true);
+          expect(value).toBeGreaterThan(0);
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 });
 

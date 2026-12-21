@@ -1236,8 +1236,16 @@ export function generateMissingSideQuestion(difficulty = 0.5) {
   } else {
     let length = getRandomInt(3, 15);
     let width = getRandomInt(2, 12);
-    while (width === length) {
+    // Bounded re-roll instead of a raw `while` so a pathological random
+    // stream can't theoretically spin here. Fallback nudges width to a
+    // guaranteed-distinct neighbor if 20 draws happen to all collide.
+    let rectSafety = 0;
+    while (width === length && rectSafety < 20) {
       width = getRandomInt(2, 12);
+      rectSafety += 1;
+    }
+    if (width === length) {
+      width = width === 2 ? 3 : width - 1;
     }
 
     const givenIsLength = Math.random() < 0.5;

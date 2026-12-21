@@ -389,13 +389,29 @@ export function generateMultiDigitDivisionQuestion(difficulty = 0.5) {
     : getRandomInt(50 + Math.floor(difficulty * 100), 400 + Math.floor(difficulty * 300));
   const dividend = divisor * quotient;
   const correctAnswer = quotient.toString();
+  // Misconception-ordered distractor pool. `divisor.toString()` alone is a
+  // weak "confused by the numbers in the stem" distractor that often reads
+  // out of place next to three near-misses; keep it as a fallback but lead
+  // with closer near-misses so the shipped MC rewards actual division work.
+  // Also: +/-divisor and +/-10 collide when divisor === 10, so a longer pool
+  // with +/-divisor*2 and swap-digits-of-quotient keeps us at 4 unique options
+  // in that case.
+  const quotientStr = quotient.toString();
+  const swappedDigits = quotientStr.length >= 2
+    ? Number(quotientStr[1] + quotientStr[0] + quotientStr.slice(2))
+    : null;
   const potentialDistractors = [
     (quotient + divisor).toString(),
     Math.max(1, quotient - divisor).toString(),
     (quotient + 10).toString(),
     Math.max(1, quotient - 10).toString(),
+    (quotient + divisor * 2).toString(),
+    Math.max(1, quotient - divisor * 2).toString(),
+    swappedDigits && swappedDigits > 0 && swappedDigits !== quotient
+      ? swappedDigits.toString()
+      : null,
     divisor.toString(),
-  ];
+  ].filter((v) => v !== null);
 
   return {
     question: `What is ${addCommas(dividend)} / ${divisor}?`,
