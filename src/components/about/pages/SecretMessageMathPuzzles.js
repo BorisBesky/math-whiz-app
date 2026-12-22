@@ -16,8 +16,8 @@ const SecretMessageMathPuzzles = () => (
       </p>
     </header>
 
-    <section aria-label="Secret Message walkthrough" className="rounded-2xl border-2 border-dashed border-teal-300 bg-teal-50 p-5 sm:p-8">
-      <p className="text-sm font-semibold uppercase tracking-wide text-teal-800">Product screenshot placeholder</p>
+    <section aria-label="Secret Message walkthrough" className="rounded-2xl border border-teal-200 bg-teal-50 p-5 sm:p-8">
+      <p className="text-sm font-semibold uppercase tracking-wide text-teal-800">Try a sample clue</p>
       <div className="mt-4 overflow-hidden rounded-xl border border-teal-200 bg-white shadow-sm">
         <div className="flex items-center gap-2 border-b border-teal-100 bg-teal-700 px-4 py-3 text-white">
           <KeyRound size={20} aria-hidden="true" />
@@ -27,21 +27,26 @@ const SecretMessageMathPuzzles = () => (
           <div className="rounded-lg bg-blue-50 p-4">
             <p className="text-sm font-semibold text-blue-900">1. Solve the math clue</p>
             <p className="mt-2 text-2xl font-bold text-gray-900">48 ÷ 6 = ?</p>
-            <p className="mt-2 text-sm text-gray-600">The answer unlocks the next letter.</p>
+            <p className="mt-2 text-sm text-gray-600">Solve the clue to unlock its matching letter.</p>
           </div>
           <div className="rounded-lg bg-yellow-50 p-4">
             <p className="text-sm font-semibold text-yellow-900">2. Use the number–letter key</p>
             <p className="mt-2 text-2xl font-bold text-gray-900">8 = S</p>
-            <p className="mt-2 text-sm text-gray-600">Select the letter to fill every matching space.</p>
+            <p className="mt-2 text-sm text-gray-600">Tap S to reveal every space marked 8.</p>
           </div>
         </div>
-        <div className="mx-5 mb-5 rounded-lg bg-gray-50 p-4 text-center font-mono text-lg tracking-[0.3em] text-gray-700">
-          _ S _ &nbsp; _ _ _ _ _ _ S
+        <div className="mx-5 mb-5 rounded-lg bg-gray-50 p-4 text-center text-gray-700">
+          <p className="mb-2 text-sm font-semibold">Part of the message revealed</p>
+          <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 font-mono text-base sm:text-lg" aria-hidden="true">
+            <span>S _ _ _</span>
+            <span>_ _ _ _ _ _ S</span>
+          </div>
+          <span className="sr-only">Two words: four letters and seven letters. The first and last letters are S.</span>
         </div>
       </div>
       <p className="mt-4 text-sm text-teal-900">
-        This illustrated placeholder shows the current flow. Replace it with a production screenshot
-        after the activity’s next visual update.
+        In this example, 48 ÷ 6 = 8. Tap S to reveal both matching letters. Solve more clues
+        to uncover the rest of the message.
       </p>
     </section>
 

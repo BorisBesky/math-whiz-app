@@ -1,6 +1,6 @@
 const SITE_URL = "https://mathwhizapp.kids";
-const LASTMOD = "2026-12-07";
 
+// Omit lastmod until significant page changes have verified publication dates.
 const URLS = [
   { path: "/", changefreq: "weekly", priority: "1.0" },
   { path: "/about", changefreq: "monthly", priority: "0.8" },
@@ -28,7 +28,6 @@ export default async () => {
 ${URLS.map(
     (u) => `  <url>
     <loc>${SITE_URL}${u.path}</loc>
-    <lastmod>${LASTMOD}</lastmod>
     <changefreq>${u.changefreq}</changefreq>
     <priority>${u.priority}</priority>
   </url>`
