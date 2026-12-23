@@ -1,6 +1,6 @@
 const SITE_URL = "https://mathwhizapp.kids";
-const LASTMOD = "2026-07-04";
 
+// Omit lastmod until significant page changes have verified publication dates.
 const URLS = [
   { path: "/", changefreq: "weekly", priority: "1.0" },
   { path: "/about", changefreq: "monthly", priority: "0.8" },
@@ -14,6 +14,7 @@ const URLS = [
   { path: "/about/multiplication-practice-3rd-grade", changefreq: "monthly", priority: "0.8" },
   { path: "/about/fractions-app-for-kids", changefreq: "monthly", priority: "0.8" },
   { path: "/about/fun-math-app-elementary", changefreq: "monthly", priority: "0.8" },
+  { path: "/about/secret-message-math-puzzles", changefreq: "monthly", priority: "0.8" },
   { path: "/about/free-math-practice-app", changefreq: "monthly", priority: "0.7" },
   { path: "/about/adaptive-math-app", changefreq: "monthly", priority: "0.7" },
   { path: "/about/common-core-math-app", changefreq: "monthly", priority: "0.7" },
@@ -27,7 +28,6 @@ export default async () => {
 ${URLS.map(
     (u) => `  <url>
     <loc>${SITE_URL}${u.path}</loc>
-    <lastmod>${LASTMOD}</lastmod>
     <changefreq>${u.changefreq}</changefreq>
     <priority>${u.priority}</priority>
   </url>`

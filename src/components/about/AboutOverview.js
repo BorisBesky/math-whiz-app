@@ -14,6 +14,7 @@ import {
   Brain,
   Gamepad2,
   Trophy,
+  KeyRound,
 } from 'lucide-react';
 import { FeatureCard } from './SharedComponents';
 
@@ -22,7 +23,7 @@ const AboutOverview = () => {
     document.title = 'About Math Whiz — Adaptive Math Practice for 3rd & 4th Graders';
     const meta = document.querySelector('meta[name="description"]');
     if (meta) {
-      meta.setAttribute('content', 'Learn how Math Whiz helps students practice math with adaptive questions, rewards, and drawing tools — and how teachers can create classes, monitor progress, review question history, add custom content, and use AI insights.');
+      meta.setAttribute('content', 'Learn how Math Whiz helps students practice math with adaptive questions, Secret Messages, rewards, and drawing tools — and how teachers can create classes, monitor progress, review question history, add custom content, and use AI insights.');
     }
 
     let canonical = document.querySelector('link[rel="canonical"]');
@@ -48,7 +49,7 @@ const AboutOverview = () => {
       name: 'Math Whiz',
       applicationCategory: 'EducationalApplication',
       operatingSystem: 'Web',
-      description: 'Free adaptive math practice platform for 3rd and 4th graders with teacher dashboards, custom content, AI question generation, and AI student insights.',
+      description: 'Free adaptive math practice platform for 3rd and 4th graders with Secret Message puzzles, teacher dashboards, custom content, AI question generation, and AI student insights.',
       educationalLevel: ['3rd Grade', '4th Grade'],
       audience: {
         '@type': 'EducationalAudience',
@@ -62,6 +63,7 @@ const AboutOverview = () => {
       featureList: [
         'Adaptive difficulty',
         'Drawing canvas for showing work',
+        'Secret Message math puzzles',
         'Coin rewards system',
         'Teacher class management',
         'Question history and date-range progress monitoring',
@@ -120,6 +122,12 @@ const AboutOverview = () => {
               icon={<PenTool size={24} className="text-green-600" />}
               title="Draw Your Work"
               description="Use the built-in sketch pad to show your work — draw arrays, number lines, area models, and more right on screen."
+              color="green"
+            />
+            <FeatureCard
+              icon={<KeyRound size={24} className="text-green-600" />}
+              title="Decode Secret Messages"
+              description="Solve grade-appropriate math clues, match numbers to letters, and unlock a new secret message as bonus arithmetic practice."
               color="green"
             />
             <FeatureCard

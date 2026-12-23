@@ -4,7 +4,7 @@ const SITE_NAME = "Math Whiz";
 const ABOUT_OVERVIEW = {
   title: "Math Whiz - Adaptive Math Practice for 3rd & 4th Graders",
   description:
-    "Free adaptive math practice for 3rd and 4th graders. Teachers create classes, monitor progress, review question history, and add custom content while students earn rewards.",
+    "Free adaptive math practice for 3rd and 4th graders. Students solve Secret Message puzzles and earn rewards while teachers create classes, monitor progress, and add custom content.",
   keyword: "adaptive math practice for 3rd and 4th graders",
   type: "WebApplication",
 };
@@ -69,6 +69,12 @@ const SEO_PAGES = {
     description:
       "Looking for a fun math app for elementary school? Kids earn coins, unlock rewards, and draw their work while practicing adaptive math. Free to start.",
     keyword: "fun math app elementary school",
+  },
+  "secret-message-math-puzzles": {
+    title: "Secret Message Math Puzzles for Kids | Math Whiz",
+    description:
+      "Solve grade-appropriate math clues, match numbers to letters, and decode inspiring Secret Messages in Math Whiz. Free bonus arithmetic practice for kids.",
+    keyword: "secret message math puzzles for kids",
   },
   "free-math-practice-app": {
     title: "Free Math Practice App for Elementary - No Ads, No Limits | Math Whiz",

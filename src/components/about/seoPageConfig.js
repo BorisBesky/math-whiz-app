@@ -92,6 +92,15 @@ export const SEO_PAGES = [
     component: React.lazy(() => import('./pages/FunMathAppElementary')),
   },
   {
+    slug: 'secret-message-math-puzzles',
+    tabLabel: 'Secret Messages',
+    title: 'Secret Message Math Puzzles for Kids | Math Whiz',
+    metaDescription:
+      'Solve grade-appropriate math clues, match numbers to letters, and decode inspiring Secret Messages in Math Whiz. Free bonus arithmetic practice for kids.',
+    keyword: 'secret message math puzzles for kids',
+    component: React.lazy(() => import('./pages/SecretMessageMathPuzzles')),
+  },
+  {
     slug: 'free-math-practice-app',
     tabLabel: 'Free',
     title: 'Free Math Practice App for Elementary — No Ads, No Limits | Math Whiz',
