@@ -342,8 +342,16 @@ export function generateMultiplesQuestion(difficulty = 0.5) {
     // Find common multiples
     const num1 = getRandomInt(2, 6);
     let num2 = getRandomInt(2, 6);
-    while (num2 === num1) {
+    // Bounded re-roll instead of a raw `while` so a pathological random
+    // stream can't theoretically spin here. Fallback picks a guaranteed-
+    // distinct neighbor if 20 draws happen to all collide.
+    let lcmSafety = 0;
+    while (num2 === num1 && lcmSafety < 20) {
       num2 = getRandomInt(2, 6);
+      lcmSafety += 1;
+    }
+    if (num2 === num1) {
+      num2 = num1 === 6 ? 2 : num1 + 1;
     }
     
     // Find the least common multiple
@@ -393,10 +401,21 @@ export function generateNumberPatternQuestion(difficulty = 0.5) {
   
   const nextValue = startNum + (step * length);
   const correctAnswer = nextValue.toString();
+  // Pick an off-by-small offset that CAN'T collide with the step-sized
+  // distractors above. The previous `getRandomInt(1, 5)` could land on the
+  // step itself (steps 2-5 overlap the offset range), silently collapsing the
+  // pool to 2 distractors and shipping a 3-option MC.
+  const offsetCandidates = [1, 2, 3, 4, 5].filter((n) => n !== step && n !== -step);
+  const smallOffset = offsetCandidates[getRandomInt(0, offsetCandidates.length - 1)];
   const potentialDistractors = [
     (nextValue + step).toString(),
     (nextValue - step).toString(),
-    (nextValue + getRandomInt(1, 5)).toString(),
+    (nextValue + smallOffset).toString(),
+    // A fourth "step away in the other direction" fallback keeps the MC at
+    // 4 options if the off-by-small distractor happens to collide with
+    // nextValue - step (possible when step is large and smallOffset maps the
+    // opposite way).
+    (nextValue - smallOffset).toString(),
   ];
   
   return {

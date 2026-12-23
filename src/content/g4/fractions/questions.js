@@ -355,8 +355,17 @@ export function generateDecimalNotationQuestion(difficulty = 0.5) {
     // the standard than `23/100 → 0.23`.
     const maxNum = Math.floor(20 + difficulty * 79);
     let numerator = getRandomInt(1, maxNum);
-    while (numerator % 10 === 0) {
+    // Bounded re-roll instead of a raw `while` so a pathological random
+    // stream can't theoretically spin here. Fallback adds a nudge that
+    // guarantees a non-multiple-of-10 within [1, maxNum] (since maxNum ≥ 20,
+    // any starting value plus a 1-digit odd offset lands on a non-multiple).
+    let hundredthsSafety = 0;
+    while (numerator % 10 === 0 && hundredthsSafety < 20) {
       numerator = getRandomInt(1, maxNum);
+      hundredthsSafety += 1;
+    }
+    if (numerator % 10 === 0) {
+      numerator = numerator === maxNum ? numerator - 1 : numerator + 1;
     }
     // Use String(number) so we don't ship trailing-zero forms like "0.30"
     // in the correctAnswer text (the check still passes via
