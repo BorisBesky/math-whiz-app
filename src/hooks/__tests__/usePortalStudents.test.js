@@ -129,7 +129,7 @@ describe('usePortalStudents - parallel enrollment fetch', () => {
     // only blocks *concurrent* calls, so two sequential fires both hit
     // /get-all-students. The scheduler now collapses the burst into one.
     getDocs.mockResolvedValue({ forEach: () => {} });
-    const { rerender } = renderHook(
+    renderHook(
       ({ classes }) => usePortalStudents({ appId: 'test-app', classes }),
       { initialProps: { classes: [{ id: 'c1', name: 'C1' }] } }
     );
@@ -148,7 +148,6 @@ describe('usePortalStudents - parallel enrollment fetch', () => {
     // Give the debounce timer time to fire (250ms) plus the async refresh.
     await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
     expect(global.fetch).toHaveBeenCalledTimes(1);
-    rerender; // suppress unused warning
   });
 
   it('does not fail the whole refresh when one chunk query throws', async () => {
