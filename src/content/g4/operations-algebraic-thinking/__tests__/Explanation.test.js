@@ -49,4 +49,35 @@ describe('OperationsAlgebraicThinkingExplanation', () => {
       screen.getByRole('heading', { name: /Division Word Problems/i })
     ).toBeInTheDocument();
   });
+
+  // The manifest declares `long division` AND `long division with remainder`
+  // as separate subtopics. The Explanation used to combine them under one
+  // "Long Division" H2, so a student who tapped "Explain" on a remainder-
+  // interpretation question got generic long-division steps but no coverage
+  // of what to DO with the remainder (round up for buses, drop for full
+  // boxes, or report it as the answer).
+  it('has a dedicated section for long division WITH REMAINDER', () => {
+    render(<Explanation />);
+    expect(
+      screen.getByRole('heading', { name: /Long Division with Remainder/i })
+    ).toBeInTheDocument();
+  });
+
+  it('teaches how to interpret the remainder in context (buses / boxes / leftovers)', () => {
+    render(<Explanation />);
+    // Three distinct remainder-interpretation scenarios: round up, drop,
+    // and "the remainder IS the answer". These are the exact three types
+    // 4th-grade state tests ask about.
+    expect(screen.getByText(/Round UP/i)).toBeInTheDocument();
+    expect(screen.getByText(/Drop the remainder/i)).toBeInTheDocument();
+    expect(screen.getByText(/remainder IS the answer/i)).toBeInTheDocument();
+  });
+
+  // The PEMDAS mnemonic used to list "E = Exponents (you'll learn these
+  // soon!)" — a dangling forward reference to a middle-school topic. The
+  // Explanation now uses an age-appropriate variant that skips exponents.
+  it('does not include a dangling "you\'ll learn later" forward reference', () => {
+    render(<Explanation />);
+    expect(screen.queryByText(/you'll learn these soon/i)).not.toBeInTheDocument();
+  });
 });

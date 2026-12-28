@@ -196,17 +196,30 @@ const usePortalStudents = ({ appId = 'default-app-id', classes = [] }) => {
   }, [fetchStudents]);
 
   useEffect(() => {
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') fetchStudents();
+    // `focus` + `visibilitychange` both fire when a user switches back to
+    // the tab, and the 30s interval can also come due around the same time.
+    // Without a debounce, one tab refocus produced 2-3 identical
+    // /get-all-students round-trips (refreshInFlightRef only blocks
+    // concurrent calls, not sequential ones). Coalesce bursts into a
+    // single refresh.
+    let pendingTimeoutId = null;
+    const scheduleRefresh = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (pendingTimeoutId !== null) return;
+      pendingTimeoutId = window.setTimeout(() => {
+        pendingTimeoutId = null;
+        fetchStudents();
+      }, 250);
     };
-    const intervalId = window.setInterval(refreshWhenVisible, 30000);
-    window.addEventListener('focus', refreshWhenVisible);
-    document.addEventListener('visibilitychange', refreshWhenVisible);
+    const intervalId = window.setInterval(scheduleRefresh, 30000);
+    window.addEventListener('focus', scheduleRefresh);
+    document.addEventListener('visibilitychange', scheduleRefresh);
 
     return () => {
       window.clearInterval(intervalId);
-      window.removeEventListener('focus', refreshWhenVisible);
-      document.removeEventListener('visibilitychange', refreshWhenVisible);
+      if (pendingTimeoutId !== null) window.clearTimeout(pendingTimeoutId);
+      window.removeEventListener('focus', scheduleRefresh);
+      document.removeEventListener('visibilitychange', scheduleRefresh);
     };
   }, [fetchStudents]);
 

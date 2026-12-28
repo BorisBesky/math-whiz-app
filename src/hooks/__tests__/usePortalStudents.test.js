@@ -122,6 +122,35 @@ describe('usePortalStudents - parallel enrollment fetch', () => {
     await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(2));
   });
 
+  it('coalesces a focus + visibilitychange burst into one refresh', async () => {
+    // Before the debounce was added, switching back to a browser tab fired
+    // both `focus` AND `visibilitychange` within milliseconds — and if the
+    // 30s interval was overdue it tacked on a third. refreshInFlightRef
+    // only blocks *concurrent* calls, so two sequential fires both hit
+    // /get-all-students. The scheduler now collapses the burst into one.
+    getDocs.mockResolvedValue({ forEach: () => {} });
+    const { rerender } = renderHook(
+      ({ classes }) => usePortalStudents({ appId: 'test-app', classes }),
+      { initialProps: { classes: [{ id: 'c1', name: 'C1' }] } }
+    );
+    // Wait for the initial load to settle so the next refresh is the one
+    // the focus/visibility burst triggers.
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
+    global.fetch.mockClear();
+
+    // Simulate a rapid burst: focus first, then visibilitychange.
+    act(() => {
+      window.dispatchEvent(new Event('focus'));
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('focus'));
+    });
+
+    // Give the debounce timer time to fire (250ms) plus the async refresh.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    rerender; // suppress unused warning
+  });
+
   it('does not fail the whole refresh when one chunk query throws', async () => {
     // >30 classes so the hook emits multiple chunk queries; one of them
     // throws and the hook must still settle with error:null.
