@@ -204,6 +204,13 @@ const MeasurementDataExplanation = () => {
         <strong> unit cubes</strong> fit inside a box. Volume is measured in <strong>cubic units</strong>
         (cubic inches, cubic cm, cubic feet) — because a unit cube is what we're counting.
       </p>
+      <div style={styles.tip}>
+        <span style={styles.emoji}>🫙</span>
+        <strong>Heads up — two different "volumes":</strong> this page is about <em>cubic</em>
+        volume (how many unit cubes fit inside a box). That's different from <em>liquid</em>
+        volume, which asks "how much water fits?" and is measured in <strong>milliliters (mL)</strong>
+        or <strong>liters (L)</strong>. Same word, two meanings — watch the units the problem uses!
+      </div>
 
       <div style={styles.visual}>
         <h3>Box: 3 cubes long × 2 cubes wide × 2 cubes tall</h3>
@@ -234,7 +241,8 @@ const MeasurementDataExplanation = () => {
         <strong>If a problem asks about…</strong>
         <br/>• <strong>How much fence?</strong> → Perimeter (add up the sides)
         <br/>• <strong>How much paint or carpet?</strong> → Area (length × width for rectangles)
-        <br/>• <strong>How much water fills it?</strong> → Volume (length × width × height for boxes)
+        <br/>• <strong>How many unit cubes fit inside the box?</strong> → Volume (length × width × height for boxes, measured in <em>cubic units</em>)
+        <br/>• <strong>How much water, milk, or juice fills it?</strong> → Liquid volume (measured in <em>mL or L</em>, not cubic units)
       </div>
 
       <div style={styles.example}>

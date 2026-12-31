@@ -147,26 +147,65 @@ const BaseTen5thExplanation = () => {
         487 ÷ 1000 = <strong>0.487</strong> (point slides left 3 places ⬅️)
       </div>
 
-      <h2 style={styles.h2}>⚖️ Comparing and rounding decimals</h2>
+      <h2 style={styles.h2}>⚖️ Comparing decimals</h2>
       <p>
-        To compare, line up the decimal points and check place by place from the left. Watch out:{' '}
-        <strong>0.45 &gt; 0.405</strong>, because 5 hundredths beats 0 hundredths!
+        To compare two decimals, line up the decimal points and check place by place from the
+        left. The first place where the digits differ is the one that decides which number is
+        bigger.
       </p>
+      <div style={styles.visual}>
+        0.45 vs 0.405
+        <br />
+        Tenths: 4 = 4. Keep looking.
+        <br />
+        Hundredths: 5 vs 0 → <strong>0.45 &gt; 0.405</strong>
+      </div>
+      <div style={styles.example}>
+        <span style={styles.emoji}>🧩</span>
+        <strong>Three more comparisons:</strong>
+        <br />
+        • 2.7 vs 2.70 → <strong>equal</strong> (extra end-zeros don't change value).
+        <br />
+        • 0.6 vs 0.58 → tenths 6 &gt; 5, so <strong>0.6 &gt; 0.58</strong> (more digits doesn't
+        mean bigger!).
+        <br />
+        • 1.309 vs 1.31 → tenths equal, hundredths 0 &lt; 1, so <strong>1.309 &lt; 1.31</strong>.
+      </div>
       <div style={styles.tip}>
         <span style={styles.emoji}>💡</span>
-        <strong>Tip:</strong> extra zeros on the end change nothing: 0.5 = 0.50 = 0.500.
+        <strong>Zero-padding trick:</strong> stuck comparing 0.6 and 0.58? Pad the shorter one
+        with a zero: 0.<strong>60</strong> vs 0.58. Now both have hundredths and the comparison
+        is obvious.
       </div>
+
+      <h2 style={styles.h2}>🎯 Rounding decimals</h2>
+      <p>
+        Rounding asks <strong>"which end is closer?"</strong> Find the place you're rounding to,
+        then peek at the <strong>next digit to the right</strong>: 5 or more → round up,
+        4 or less → keep the digit.
+      </p>
       <div style={styles.figure}>
         <RoundingNumberLine low="3.27" high="3.28" value="3.276" position={0.6} />
         <div style={styles.caption}>
-          Rounding is really asking <strong>"which end is closer?"</strong> — 3.276 sits past the
-          halfway mark, so it's nearer to 3.28.
+          3.276 sits past the halfway mark between 3.27 and 3.28, so it's nearer to <strong>3.28</strong>.
         </div>
       </div>
       <div style={styles.example}>
-        <span style={styles.emoji}>🎯</span>
-        To round 3.276 to the nearest hundredth, look one place further right: the 6 says "round
-        up", so 3.276 → <strong>3.28</strong>.
+        <span style={styles.emoji}>🔢</span>
+        <strong>Three rounding moves to the nearest hundredth:</strong>
+        <br />
+        • 3.276 → look at the 6 (≥5) → round up → <strong>3.28</strong>.
+        <br />
+        • 4.812 → look at the 2 (&lt;5) → keep → <strong>4.81</strong>.
+        <br />
+        • 0.195 → look at the 5 → round up → <strong>0.20</strong> (and that trailing 0 matters —
+        it shows the answer is accurate to the hundredths place).
+      </div>
+      <div style={styles.tip}>
+        <span style={styles.emoji}>🚦</span>
+        <strong>Rounding cheat sheet:</strong> nearest whole → look at the tenths; nearest tenth
+        → look at the hundredths; nearest hundredth → look at the thousandths. Only one
+        digit matters — the one <em>right next door</em>.
       </div>
 
       <h2 style={styles.h2}>✖️ Multiplying big numbers</h2>

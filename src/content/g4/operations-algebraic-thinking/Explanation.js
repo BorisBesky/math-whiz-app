@@ -114,15 +114,17 @@ const OperationsAlgebraicThinkingExplanation = () => {
       <p>When a math problem has more than one operation, we need rules to know what to do first. This sets the "Order of Operations"!</p>
 
       <div style={styles.example}>
-        <strong>The Rules (PEMDAS):</strong>
-        <br/>1. <strong>P</strong>arentheses () - Do things inside these first!
-        <br/>2. <strong>E</strong>xponents - (you'll learn these soon!)
-        <br/>3. <strong>M</strong>ultiplication & <strong>D</strong>ivision (from left to right)
-        <br/>4. <strong>A</strong>ddition & <strong>S</strong>ubtraction (from left to right)
+        <strong>The Rules (for 4th grade — no exponents yet):</strong>
+        <br/>1. <strong>P</strong>arentheses () — do what's inside <em>first</em>.
+        <br/>2. <strong>M</strong>ultiplication &amp; <strong>D</strong>ivision — left to right, whichever comes first.
+        <br/>3. <strong>A</strong>ddition &amp; <strong>S</strong>ubtraction — left to right, whichever comes first.
         <br/><br/>
         <strong>Example:</strong> 4 + 3 × 2 = ?
         <br/>Wrong way: 4 + 3 = 7, then 7 × 2 = 14 ❌
         <br/>Right way (Multiply first): 3 × 2 = 6, then 4 + 6 = 10 ✅
+        <br/><br/>
+        <strong>With parentheses:</strong> (4 + 3) × 2 = 7 × 2 = <strong>14</strong>.
+        Parentheses change the order!
       </div>
 
       <div style={styles.tip}>
@@ -254,30 +256,53 @@ const OperationsAlgebraicThinkingExplanation = () => {
       </div>
 
       <h2 style={styles.h2}>➗ Long Division</h2>
-      <p>Break down big division problems into smaller steps!</p>
-      
+      <p>Break a big division problem into smaller steps that divide evenly.</p>
+
+      <div style={styles.example}>
+        <strong>Example: 84 ÷ 4 (no remainder)</strong>
+        <br/>
+        <div ref={divisionRef2} style={{textAlign: 'center', margin: '20px 0'}} />
+        <strong>Step 1:</strong> How many 4s fit into 8? 4 × <strong>2</strong> = 8. Write a 2 above the 8.
+        <br/><strong>Step 2:</strong> Subtract: 8 − 8 = 0. Bring down the next digit (4).
+        <br/><strong>Step 3:</strong> How many 4s fit into 4? 4 × <strong>1</strong> = 4. Write a 1.
+        <br/><strong>Step 4:</strong> Subtract: 4 − 4 = 0. Nothing left over.
+        <br/><br/>
+        <strong>Answer: 84 ÷ 4 = 21</strong>
+      </div>
+
+      <div style={styles.tip}>
+        <span style={styles.emoji}>✅</span><strong>Check:</strong> multiply your answer back: 21 × 4 = 84. ✓
+      </div>
+
+      <h2 style={styles.h2}>🧩 Long Division with Remainder</h2>
+      <p>Sometimes the numbers don't share evenly — whatever is left over is the <strong>remainder</strong>.</p>
+
       <div style={styles.example}>
         <strong>Example: 36 ÷ 5</strong>
         <br/>
         <div ref={divisionRef1} style={{textAlign: 'center', margin: '20px 0'}} />
-        <strong>Step 1:</strong> How many 5s go into 36?
-        <br/>5 × 7 = 35 (closest without going over)
-        <br/><br/>
-        <strong>Step 2:</strong> Subtract: 36 - 35 = 1
-        <br/>Since 1 is less than 5, it becomes our remainder
+        <strong>Step 1:</strong> How many 5s fit into 36? 5 × <strong>7</strong> = 35 (the closest without going over).
+        <br/><strong>Step 2:</strong> Subtract: 36 − 35 = <strong>1</strong>.
+        <br/><strong>Step 3:</strong> 1 is less than 5, so we stop — 1 is the remainder.
         <br/><br/>
         <strong>Answer: 36 ÷ 5 = 7 remainder 1</strong>
       </div>
-      
+
       <div style={styles.example}>
-        <strong>Division without remainder: 84 ÷ 4</strong>
-        <br/>
-        <div ref={divisionRef2} style={{textAlign: 'center', margin: '20px 0'}} />
-        <strong>Answer: 84 ÷ 4 = 21</strong>
+        <strong>🚌 Interpreting the remainder — three common story types:</strong>
+        <br/><br/>
+        <strong>Round UP</strong> — "How many buses to carry 36 kids if each bus seats 5?"
+        <br/>36 ÷ 5 = 7 R 1. You still need a bus for the extra kid, so the answer is <strong>8 buses</strong>.
+        <br/><br/>
+        <strong>Drop the remainder</strong> — "A box holds 5 cookies. How many full boxes from 36 cookies?"
+        <br/>36 ÷ 5 = 7 R 1. The leftover cookie isn't a full box, so the answer is <strong>7 full boxes</strong>.
+        <br/><br/>
+        <strong>The remainder IS the answer</strong> — "36 cookies shared among 5 kids. How many are left over?"
+        <br/>36 ÷ 5 = 7 R 1. The answer is <strong>1 cookie</strong>.
       </div>
-      
+
       <div style={styles.tip}>
-        <span style={styles.emoji}>🎯</span><strong>Division Tip:</strong> Think "How many times does this number fit?" and always check your work by multiplying back!
+        <span style={styles.emoji}>🤔</span><strong>Ask yourself:</strong> Does the story want (a) how many groups, (b) how many in each group, or (c) the leftovers? That tells you what to do with the remainder.
       </div>
 
       <h2 style={styles.h2}>📖 Division Word Problems</h2>
